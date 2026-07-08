@@ -1,4 +1,5 @@
 import { useState } from "react";
+import emailjs from "@emailjs/browser";
 import { Mail, Phone, Linkedin, Github, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,7 +18,7 @@ const contactInfo = [
     icon: Linkedin,
     label: "LinkedIn",
     value: "Harikrishna Goud",
-    href: "https://www.linkedin.com/feed/?trk=guest_homepage-basic_nav-header-signin",
+    href: "https://www.linkedin.com/in/palamuru-harikrishna-goud/",
   },
   {
     icon: Github,
@@ -30,15 +31,53 @@ const contactInfo = [
 const ContactSection = () => {
   const { toast } = useToast();
   const [form, setForm] = useState({ name: "", email: "", message: "" });
+  const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    toast({
-      title: "Message sent!",
-      description: "Thank you for reaching out. I'll get back to you soon.",
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  e.preventDefault();
+  setLoading(true);
+  if (!form.name.trim() || !form.email.trim() || !form.message.trim()) {
+  toast({
+    title: "All fields required",
+    description: "Please fill all fields properly.",
+  });
+  setLoading(false);
+  return;
+}
+
+
+  emailjs
+    .send(
+      import.meta.env.VITE_EMAILJS_SERVICE_ID,
+      import.meta.env.VITE_EMAILJS_TEMPLATE_ID,
+      {
+        from_name: form.name,
+        from_email: form.email,
+        message: form.message,
+      },
+      import.meta.env.VITE_EMAILJS_PUBLIC_KEY
+    )
+    .then(() => {
+      setLoading(false); 
+      toast({
+        title: "Message sent!",
+        description: "Thank you for reaching out. I'll get back to you soon.",
+      });
+
+      setForm({
+        name: "",
+        email: "",
+        message: "",
+      });
+    })
+    .catch(() => {
+      setLoading(false);
+      toast({
+        title: "Failed to send",
+        description: "Please try again later.",
+      });
     });
-    setForm({ name: "", email: "", message: "" });
-  };
+};
 
   return (
     <section id="contact" className="section-padding">
@@ -80,6 +119,7 @@ const ContactSection = () => {
               {/* Form */}
               <form onSubmit={handleSubmit} className="space-y-4">
                 <Input
+                  name="name"
                   placeholder="Your Name"
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
@@ -87,6 +127,7 @@ const ContactSection = () => {
                   className="bg-card border-border"
                 />
                 <Input
+                  name="email"
                   type="email"
                   placeholder="Your Email"
                   value={form.email}
@@ -95,6 +136,7 @@ const ContactSection = () => {
                   className="bg-card border-border"
                 />
                 <Textarea
+                  name="message"
                   placeholder="Your Message"
                   rows={5}
                   value={form.message}
@@ -102,8 +144,8 @@ const ContactSection = () => {
                   required
                   className="bg-card border-border"
                 />
-                <Button type="submit" className="w-full gap-2">
-                  <Send size={14} /> Send Message
+                <Button type="submit" className="w-full gap-2" disabled={loading}>
+                {loading ? "Sending..." : <><Send size={14} /> Send Message</>}
                 </Button>
               </form>
             </div>
